@@ -33,6 +33,8 @@ class FlaskTemplate(ProjectTemplate):
                 "    @app.route('/')\n"
                 "    def index():\n"
                 "        return 'Hello from Flask!'\n\n"
+                "    from .routes import main\n"
+                "    app.register_blueprint(main)\n\n"
                 "    return app\n"
             ),
             "app/routes.py": (
@@ -134,9 +136,10 @@ class PythonCLITemplate(ProjectTemplate):
     label = "Python CLI tool"
 
     def get_structure(self) -> dict:
+        pkg = self.name.replace("-", "_")
         return {
-            f"{self.name}/__init__.py": f"# {self.name}\n",
-            f"{self.name}/main.py": (
+            f"{pkg}/__init__.py": f"# {self.name}\n",
+            f"{pkg}/main.py": (
                 "import argparse\n\n\n"
                 "def main():\n"
                 "    parser = argparse.ArgumentParser(description='"
@@ -151,13 +154,13 @@ class PythonCLITemplate(ProjectTemplate):
             "pyproject.toml": (
                 "[build-system]\n"
                 'requires = ["setuptools>=68"]\n'
-                'build-backend = "setuptools.backends.legacy:build"\n\n'
+                'build-backend = "setuptools.build_meta"\n\n'
                 "[project]\n"
                 f'name = "{self.name}"\n'
                 'version = "0.1.0"\n'
                 'requires-python = ">=3.10"\n\n'
                 "[project.scripts]\n"
-                f'{self.name} = "{self.name}.main:main"\n'
+                f'{self.name} = "{pkg}.main:main"\n'
             ),
             "requirements.txt": "# add dependencies here\n",
             ".gitignore": _python_gitignore(),
@@ -413,7 +416,7 @@ def _nextjs_gitignore() -> str:
 def _readme(name: str, template_type: str) -> str:
     return (
         f"# {name}\n\n"
-        f"A {template_type} project scaffolded with [scaffold-cli](https://github.com/yourusername/scaffold-cli).\n\n"
+        f"A {template_type} project scaffolded with [scaffold-cli](https://github.com/riteshb01/scaffold-cli).\n\n"
         "## Getting Started\n\n"
         "```bash\n# install dependencies\n# run the project\n```\n\n"
         "## License\n\nMIT\n"
@@ -431,26 +434,16 @@ class Scaffolder:
             )
         self.project_name = project_name
         self.root = os.path.join(output_dir, project_name)
+        if os.path.exists(self.root):
+            raise ValueError(f"'{self.root}' already exists.")
         template_cls = TEMPLATES[template_key]
         self.template: ProjectTemplate = template_cls(project_name, self.root)
 
     def run(self, open_vscode: bool = False) -> None:
-        self._create_directories()
         self._write_files()
         self._git_init()
         if open_vscode:
             self._open_vscode()
-
-    def _create_directories(self) -> None:
-        structure = self.template.get_structure()
-        dirs = set()
-        for rel_path in structure:
-            d = os.path.dirname(os.path.join(self.root, rel_path))
-            if d:
-                dirs.add(d)
-        for d in dirs:
-            os.makedirs(d, exist_ok=True)
-        os.makedirs(self.root, exist_ok=True)
 
     def _write_files(self) -> None:
         for rel_path, content in self.template.get_structure().items():

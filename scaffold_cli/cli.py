@@ -34,11 +34,12 @@ def cmd_list(_args: argparse.Namespace) -> None:
 
 
 def _print_next_steps(template_key: str) -> None:
+    venv = "python3 -m venv .venv && source .venv/bin/activate\n"
     steps = {
-        "flask": "pip install -r requirements.txt\npython run.py",
+        "flask": venv + "pip install -r requirements.txt\npython run.py",
         "nextjs": "npm install\nnpm run dev",
-        "python-cli": "pip install -e .\n<your-project-name> --help",
-        "django": "pip install -r requirements.txt\npython manage.py migrate\npython manage.py runserver",
+        "python-cli": venv + "pip install -e .\n<your-project-name> --help",
+        "django": venv + "pip install -r requirements.txt\npython manage.py migrate\npython manage.py runserver",
     }
     if template_key in steps:
         print("\n   Next steps:")
